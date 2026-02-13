@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card Voreal Studio — Diseñador de Tarjetas</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;800;900&family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+<!-- Importación del SDK de Google GenAI -->
+<!-- SDK Removed - Using Netlify Functions -->
+<style>
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #12121a;
+    --bg-card: #1a1a26;
+    --bg-input: #22222f;
+    --accent: #e8a838;
+    --accent-glow: rgba(232, 168, 56, 0.25);
+    --accent-secondary: #d4533b;
+    --text-primary: #f0ece4;
+    --text-secondary: #9894a0;
+    --text-muted: #5e5a66;
+    --border: #2a2a3a;
+    --border-focus: #e8a838;
+    --success: #4ecb71;
+    --error: #e85454;
+    --gradient-hero: linear-gradient(135deg, #e8a838 0%, #d4533b 50%, #8b3fa0 100%);
+    --shadow-card: 0 8px 32px rgba(0,0,0,0.4);
+    --shadow-glow: 0 0 40px rgba(232,168,56,0.15);
+    --radius: 12px;
+    --radius-lg: 20px;
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  html.dark {
+    /* already dark by default */
+  }
+
+  html:not(.dark) {
+    --bg-primary: #f5f0e8;
+    --bg-secondary: #ece6da;
+    --bg-card: #ffffff;
+    --bg-input: #f0ebe0;
+    --text-primary: #1a1a26;
+    --text-secondary: #5e5a66;
+    --text-muted: #9894a0;
+    --border: #d8d2c6;
+    --border-focus: #d4533b;
+    --shadow-card: 0 8px 32px rgba(0,0,0,0.08);
+    --shadow-glow: 0 0 40px rgba(212,83,59,0.1);
+    --accent: #d4533b;
+    --accent-glow: rgba(212,83,59,0.15);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* === BACKGROUND PATTERN === */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(232,168,56,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 80%, rgba(139,63,160,0.05) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 50% 50%, rgba(212,83,59,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* === SCROLLBAR === */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-secondary); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+  /* === HEADER === */
+  .header {
+    position: relative;
+    z-index: 10;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+    backdrop-filter: blur(20px);
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header .logo-icon {
+    width: 40px; height: 40px;
+    background: var(--gradient-hero);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #fff;
+    box-shadow: 0 4px 20px rgba(232,168,56,0.3);
+  }
+  .header h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: -0.5px;
+    background: var(--gradient-hero);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .header .subtitle {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-weight: 600;
+  }
+  .api-key-container {
+    display: flex;
+    gap: 8px;
+  }
+  .api-key-input {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 8px 12px;
+    border-radius: var(--radius);
+    font-size: 12px;
+    width: 200px;
+  }
+
+  /* === MAIN LAYOUT === */
+  .app-container {
+    position: relative;
+    z-index: 1;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px 14px 60px;
+  }
+
+  /* === SECTIONS === */
+  .section {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px 20px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow-card);
+    animation: fadeSlideUp 0.6s ease forwards;
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  .section:nth-child(1) { animation-delay: 0.1s; }
+  .section:nth-child(2) { animation-delay: 0.2s; }
+  .section:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes fadeSlideUp {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title i {
+    font-size: 15px;
+    color: var(--accent);
+  }
+  .section-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  /* === FORM GRID (compact) === */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .form-group.full-width {
+    grid-column: 1 / -1;
+  }
+  .form-group label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+  }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    background: var(--bg-input);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    color: var(--text-primary);
+    transition: var(--transition);
+    outline: none;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+  .form-group input::placeholder,
+  .form-group textarea::placeholder {
+    color: var(--text-muted);
+  }
+
+  /* === STYLE SELECTOR === */
+  .style-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+  }
+  .style-card {
+    position: relative;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 6px 8px;
+    text-align: center;
+    cursor: pointer;
+    transition: var(--transition);
+    background: var(--bg-input);
+    overflow: hidden;
+  }
+  .style-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    opacity: 0;
+    transition: var(--transition);
+  }
+  .style-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+  .style-card.active {
+    border-color: var(--accent);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-glow);
+  }
+  .style-card.active::before {
+    opacity: 1;
+  }
+  .style-card .style-emoji { font-size: 19px; margin-bottom: 3px; display: block; }
+  .style-card .style-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text-primary);
+    line-height: 1.3;
+  }
+  .style-card .check-mark {
+    position: absolute;
+    top: 4px; right: 4px;
+    width: 15px; height: 15px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 9px;
+    opacity: 0;
+    transform: scale(0);
+    transition: var(--transition);
+  }
+  .style-card.active .check-mark {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  /* Style colors */
+  .style-card[data-style="luxury"]::before { background: linear-gradient(90deg, #c9a84c, #f4e28c, #c9a84c); }
+  .style-card[data-style="minimal"]::before { background: linear-gradient(90deg, #888, #ccc, #888); }
+  .style-card[data-style="tech"]::before { background: linear-gradient(90deg, #00d4ff, #7b2ff7, #00d4ff); }
+  .style-card[data-style="creative"]::before { background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb); }
+  .style-card[data-style="corporate"]::before { background: linear-gradient(90deg, #1a3a5c, #2d6ca2, #1a3a5c); }
+  .style-card[data-style="vintage"]::before { background: linear-gradient(90deg, #8b6f47, #d4a76a, #8b6f47); }
+  .style-card[data-style="neon"]::before { background: linear-gradient(90deg, #ff00ff, #00ffff, #ff00ff); }
+  .style-card[data-style="botanical"]::before { background: linear-gradient(90deg, #2d6a4f, #52b788, #2d6a4f); }
+  .style-card[data-style="geometric"]::before { background: linear-gradient(90deg, #e76f51, #f4a261, #264653); }
+  .style-card[data-style="watercolor"]::before { background: linear-gradient(90deg, #a8dadc, #e63946, #457b9d); }
+
+  /* === FORMAT INFO BAR === */
+  .format-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--bg-input);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    margin-top: 4px;
+  }
+  .format-bar .format-icon-box {
+    width: 44px; height: 44px;
+    background: var(--gradient-hero);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: #fff;
+    flex-shrink: 0;
+  }
+  .format-bar .format-info {
+    text-align: left;
+  }
+  .format-bar .format-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .format-bar .format-meta {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+  .format-bar .format-meta span {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  /* === PROMPT EDITOR MODAL === */
+  .prompt-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    backdrop-filter: blur(6px);
+  }
+  .prompt-overlay.active { display: flex; }
+  .prompt-editor-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+  }
+  .prompt-editor-box h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .prompt-editor-box h3 i { color: var(--accent); font-size: 16px; }
+  .prompt-editor-box .prompt-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+  .prompt-editor-box textarea {
+    width: 100%;
+    min-height: 200px;
+    background: var(--bg-input);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--text-primary);
+    resize: vertical;
+    outline: none;
+    transition: var(--transition);
+    line-height: 1.6;
+  }
+  .prompt-editor-box textarea:focus {
+    border-color: var(--border-focus);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .prompt-editor-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 16px;
+    justify-content: flex-end;
+  }
+  .prompt-editor-actions button {
+    padding: 10px 22px;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    border: 1.5px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-primary);
+  }
+  .prompt-editor-actions button.btn-send {
+    background: var(--gradient-hero);
+    border-color: transparent;
+    color: #fff;
+  }
+  .prompt-editor-actions button.btn-send:hover { opacity: 0.9; }
+  .prompt-editor-actions button.btn-reset {
+    color: var(--text-secondary);
+  }
+
+  /* === GENERATE BUTTON === */
+  .generate-section {
+    text-align: center;
+    padding: 8px 0;
+  }
+  .btn-generate {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 44px;
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #fff;
+    background: var(--gradient-hero);
+    border: none;
+    border-radius: 60px;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 8px 30px rgba(232,168,56,0.3);
+    overflow: hidden;
+  }
+  .btn-generate::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%; width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+  }
+  .btn-generate:hover::before { left: 100%; }
+  .btn-generate:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(232,168,56,0.4);
+  }
+  .btn-generate:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-generate:disabled:hover::before { left: -100%; }
+
+  /* === LOADING STATE === */
+  .loading-container {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 48px 24px;
+  }
+  .loading-container.active { display: flex; }
+
+  .loading-spinner {
+    width: 64px; height: 64px;
+    position: relative;
+  }
+  .loading-spinner .ring {
+    position: absolute;
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    animation: spinRing 1.4s linear infinite;
+  }
+  .loading-spinner .ring:nth-child(1) {
+    border-top-color: #e8a838;
+    animation-delay: 0s;
+  }
+  .loading-spinner .ring:nth-child(2) {
+    border-right-color: #d4533b;
+    animation-delay: 0.2s;
+    width: 80%; height: 80%;
+    top: 10%; left: 10%;
+  }
+  .loading-spinner .ring:nth-child(3) {
+    border-bottom-color: #8b3fa0;
+    animation-delay: 0.4s;
+    width: 60%; height: 60%;
+    top: 20%; left: 20%;
+  }
+  @keyframes spinRing {
+    to { transform: rotate(360deg); }
+  }
+
+  .loading-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    color: var(--text-secondary);
+    animation: pulseText 2s ease-in-out infinite;
+  }
+  @keyframes pulseText {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  .loading-step {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  /* === RESULTS === */
+  .results-container {
+    display: none;
+  }
+  .results-container.active { display: block; }
+
+  .result-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow-card);
+    animation: fadeSlideUp 0.5s ease forwards;
+  }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-header .format-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .result-header .format-badge i { font-size: 14px; }
+
+  .result-image-wrap {
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: repeating-conic-gradient(var(--bg-input) 0% 25%, transparent 0% 50%) 50% / 20px 20px;
+  }
+  .result-image-wrap img {
+    max-width: 100%;
+    max-height: 520px;
+    border-radius: var(--radius);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    transition: var(--transition);
+  }
+  .result-image-wrap img:hover {
+    transform: scale(1.02);
+  }
+
+  .result-actions {
+    display: flex;
+    gap: 10px;
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .btn-action {
+    flex: 1;
+    min-width: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-input);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: var(--transition);
+    text-decoration: none;
+  }
+  .btn-action:hover {
+    border-color: var(--accent);
+    background: var(--bg-card);
+  }
+  .btn-action.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn-action.primary:hover {
+    opacity: 0.9;
+  }
+
+  /* === ERROR STATE === */
+  .error-banner {
+    display: none;
+    padding: 14px 18px;
+    background: rgba(232,84,84,0.1);
+    border: 1px solid rgba(232,84,84,0.3);
+    border-radius: var(--radius);
+    color: var(--error);
+    font-size: 13px;
+    margin-bottom: 14px;
+    align-items: center;
+    gap: 10px;
+  }
+  .error-banner.active { display: flex; }
+  .error-banner i { font-size: 16px; }
+
+  /* === CUSTOM MODAL === */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.active { display: flex; }
+  .modal-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    max-width: 400px;
+    width: 100%;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5);
+    text-align: center;
+  }
+  .modal-box .modal-icon {
+    font-size: 40px;
+    margin-bottom: 16px;
+    display: block;
+  }
+  .modal-box h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+  .modal-box p {
+    font-size: 14px;
+    color: var(--text-secondary);
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+  .modal-actions button {
+    padding: 10px 24px;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    border: 1.5px solid var(--border);
+    background: var(--bg-input);
+    color: var(--text-primary);
+  }
+  .modal-actions button.modal-ok {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  /* === RESPONSIVE === */
+  @media (max-width: 640px) {
+    .header { padding: 16px 14px; flex-direction: column; gap: 16px; }
+    .header h1 { font-size: 17px; }
+    .app-container { padding: 14px 8px 48px; }
+    .section { padding: 16px 14px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .style-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .btn-generate {
+      padding: 14px 28px;
+      font-size: 13px;
+      width: 100%;
+      justify-content: center;
+    }
+    .result-actions { flex-direction: column; }
+    .btn-action { min-width: 100%; }
+    .prompt-editor-box { padding: 18px; }
+    .prompt-editor-box textarea { min-height: 160px; font-size: 14px; }
+  }
+
+  @media (max-width: 420px) {
+    .style-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-left">
+    <div class="logo-icon"><i class="fas fa-gem"></i></div>
+    <div>
+      <h1>CardForge Studio</h1>
+      <div class="subtitle">Powered by Google Gemini</div>
+    </div>
+  </div>
+  <div class="api-key-container">
+    <input type="password" id="apiKeyInput" class="api-key-input" placeholder="AIzaSyDRvxmgGLUl003PqwqW2EbakXsJLHBjGg4">
+  </div>
+</header>
+
+<!-- Alert Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-box">
+    <span class="modal-icon" id="modalIcon">⚠️</span>
+    <h3 id="modalTitle">Atención</h3>
+    <p id="modalMessage">Mensaje</p>
+    <div class="modal-actions">
+      <button class="modal-ok" id="modalOk" onclick="closeModal()">Entendido</button>
+    </div>
+  </div>
+</div>
+
+<!-- Prompt Editor Modal -->
+<div class="prompt-overlay" id="promptOverlay">
+  <div class="prompt-editor-box">
+    <h3><i class="fas fa-wand-magic-sparkles"></i> Editar Prompt</h3>
+    <div class="prompt-sub">Personaliza y mejora el prompt antes de generar. Puedes ajustar colores, tipografía, elementos visuales y cualquier detalle creativo.</div>
+    <textarea id="promptTextarea" spellcheck="false"></textarea>
+    <div class="prompt-editor-actions">
+      <button class="btn-reset" onclick="resetPrompt()"><i class="fas fa-rotate-left"></i> Restaurar</button>
+      <button onclick="closePromptEditor()">Cancelar</button>
+      <button class="btn-send" onclick="sendEditedPrompt()"><i class="fas fa-paper-plane"></i> Generar con Imagen 3</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-container">
+
+  <!-- Section 1: Datos -->
+  <div class="section" id="sectionData">
+    <div class="section-title"><i class="fas fa-user-edit"></i> Datos de la Tarjeta</div>
+    <div class="section-desc">Información esencial para tu tarjeta. Los campos con * son obligatorios.</div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Nombre / Marca *</label>
+        <input type="text" id="inputName" placeholder="Ej: Andrea Martínez">
+      </div>
+      <div class="form-group">
+        <label>Cargo / Título</label>
+        <input type="text" id="inputTitle" placeholder="Ej: Directora Creativa">
+      </div>
+      <div class="form-group">
+        <label>Empresa</label>
+        <input type="text" id="inputCompany" placeholder="Ej: Estudio Luminar">
+      </div>
+      <div class="form-group">
+        <label>Contacto</label>
+        <input type="text" id="inputContact" placeholder="Tel, email o web">
+      </div>
+      <div class="form-group full-width">
+        <label>Instrucciones Especiales</label>
+        <textarea id="inputExtra" placeholder="Colores, estilo visual, eslogan, redes sociales u otros detalles..."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: Estilo -->
+  <div class="section" id="sectionStyle">
+    <div class="section-title"><i class="fas fa-palette"></i> Estilo de Diseño</div>
+    <div class="section-desc">10 estilos exclusivos. Gemini optimizará el prompt para el modelo Imagen 3.</div>
+
+    <div class="style-grid">
+      <div class="style-card active" data-style="luxury" onclick="selectStyle(this)">
+        <span class="style-emoji">✨</span>
+        <span class="style-name">Luxury</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+      <div class="style-card" data-style="minimal" onclick="selectStyle(this)">
+        <span class="style-emoji">◻️</span>
+        <span class="style-name">Minimal</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+      <div class="style-card" data-style="tech" onclick="selectStyle(this)">
+        <span class="style-emoji">⚡</span>
+        <span class="style-name">Tech</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+      <div class="style-card" data-style="creative" onclick="selectStyle(this)">
+        <span class="style-emoji">🎨</span>
+        <span class="style-name">Creativo</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+      <div class="style-card" data-style="corporate" onclick="selectStyle(this)">
+        <span class="style-emoji">🏢</span>
+        <span class="style-name">Corporativo</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+      <div class="style-card" data-style="vintage" onclick="selectStyle(this)">
+        <span class="style-emoji">📜</span>
+        <span class="style-name">Vintage</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+      <div class="style-card" data-style="neon" onclick="selectStyle(this)">
+        <span class="style-emoji">💜</span>
+        <span class="style-name">Neon</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+      <div class="style-card" data-style="botanical" onclick="selectStyle(this)">
+        <span class="style-emoji">🌿</span>
+        <span class="style-name">Botánico</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+      <div class="style-card" data-style="geometric" onclick="selectStyle(this)">
+        <span class="style-emoji">🔶</span>
+        <span class="style-name">Geométrico</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+      <div class="style-card" data-style="watercolor" onclick="selectStyle(this)">
+        <span class="style-emoji">🎭</span>
+        <span class="style-name">Acuarela</span>
+        <div class="check-mark"><i class="fas fa-check"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Formato -->
+  <div class="section">
+    <div class="section-title"><i class="fas fa-crop-alt"></i> Formato de Salida</div>
+    <div class="section-desc">Generación nativa con Imagen 3 en alta definición.</div>
+
+    <div class="format-bar">
+      <div class="format-icon-box"><i class="fas fa-square"></i></div>
+      <div class="format-info">
+        <div class="format-title">1024 × 1024 px — HD</div>
+        <div class="format-meta">Formato cuadrado <span>ideal para Instagram, Facebook, LinkedIn y X</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generate Button -->
+  <div class="generate-section section" style="background:transparent; border:none; box-shadow:none;">
+    <button class="btn-generate" id="btnGenerate" onclick="generateCards()">
+      <i class="fas fa-magic"></i> Generar Tarjeta
+    </button>
+    <div style="margin-top:10px; font-size:12px; color:var(--text-muted);">
+      <i class="fas fa-edit"></i> Podrás editar el prompt antes de enviar
+    </div>
+  </div>
+
+  <!-- Error Banner -->
+  <div class="error-banner" id="errorBanner">
+    <i class="fas fa-exclamation-circle"></i>
+    <span id="errorText"></span>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-container" id="loadingContainer">
+    <div class="loading-spinner">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+    </div>
+    <div class="loading-text" id="loadingText">Diseñando tu tarjeta...</div>
+    <div class="loading-step" id="loadingStep">Conectando con Google Imagen 3</div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-container" id="resultsContainer"></div>
+
+</div>
+
+<script type="module">
+  /* === Configuración de Modelos === */
+  // La lógica de generación se ha movido a Netlify Functions
+  // para proteger la API Key y evitar problemas de CORS/Node.js
+  const API_ENDPOINT = "/.netlify/functions/generate-image";
+
+  /* === Dark Mode Detection === */
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.classList.add('dark');
+  }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(event) {
+    if (event.matches) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  });
+
+  /* === State === */
+  let selectedStyle = 'luxury';
+  let isGenerating = false;
+  let currentBasePrompt = '';
+  let genAIClient = null;
+
+  /* === Modal === */
+  window.showModal = function(icon, title, message) {
+    document.getElementById('modalIcon').textContent = icon;
+    document.getElementById('modalTitle').textContent = title;
+    document.getElementById('modalMessage').textContent = message;
+    document.getElementById('modalOverlay').classList.add('active');
+  }
+  window.closeModal = function() {
+    document.getElementById('modalOverlay').classList.remove('active');
+  }
+
+  /* === Style Selection === */
+  window.selectStyle = function(el) {
+    document.querySelectorAll('.style-card').forEach(function(c) { c.classList.remove('active'); });
+    el.classList.add('active');
+    selectedStyle = el.getAttribute('data-style');
+  }
+
+  /* === Error Display === */
+  function showError(msg) {
+    const banner = document.getElementById('errorBanner');
+    document.getElementById('errorText').textContent = msg;
+    banner.classList.add('active');
+    setTimeout(function() { banner.classList.remove('active'); }, 6000);
+  }
+
+  /* === Loading Messages === */
+  const loadingMessages = [
+    { text: 'Diseñando tu tarjeta HD...', step: 'Conectando con Google Imagen 3' },
+    { text: 'Componiendo la tipografía...', step: 'Optimizando prompt con Gemini' },
+    { text: 'Aplicando paleta de colores...', step: 'Procesando estilo seleccionado' },
+    { text: 'Renderizando en 1024×1024...', step: 'Generación en alta definición' },
+    { text: 'Casi listo...', step: 'Finalizando detalles visuales' }
+  ];
+  let loadingIndex = 0;
+  let loadingInterval = null;
+
+  function startLoadingAnimation() {
+    loadingIndex = 0;
+    updateLoadingMessage();
+    loadingInterval = setInterval(function() {
+      loadingIndex = (loadingIndex + 1) % loadingMessages.length;
+      updateLoadingMessage();
+    }, 3000);
+  }
+
+  function updateLoadingMessage() {
+    document.getElementById('loadingText').textContent = loadingMessages[loadingIndex].text;
+    document.getElementById('loadingStep').textContent = loadingMessages[loadingIndex].step;
+  }
+
+  function stopLoadingAnimation() {
+    if (loadingInterval) {
+      clearInterval(loadingInterval);
+      loadingInterval = null;
+    }
+  }
+
+  /* === Style Descriptions === */
+  const styleDescriptions = {
+    luxury: 'Ultra-luxurious design with gold foil accents, deep black or navy background, elegant serif typography (like Didot or Bodoni), subtle emboss effects, refined gold line borders, premium matte texture feel. Think Vogue, Harper\'s Bazaar editorial quality.',
+    minimal: 'Ultra-clean Swiss minimalist design with generous white space, precise geometric alignment, thin hairline accents, monochromatic palette with one accent color, modern sans-serif typography. Think Wallpaper* magazine or Kinfolk aesthetics.',
+    tech: 'Cutting-edge futuristic design with dark background, neon cyan/purple gradient accents, circuit-board inspired geometric patterns, holographic effects, modern condensed typography. Think Wired magazine cover quality.',
+    creative: 'Bold, vibrant artistic design with expressive color splashes, dynamic asymmetric layout, playful mixed typography, hand-drawn accent elements, energetic composition. Think Communication Arts or Eye magazine quality.',
+    corporate: 'Sophisticated professional design with navy/charcoal tones, clean structured grid layout, subtle pinstripe or geometric patterns, strong serif headings with clean body text. Think Forbes or Bloomberg Businessweek quality.',
+    vintage: 'Elegant retro-inspired design with warm sepia tones, art deco geometric elements, ornate borders, classic letterpress typography feel, aged paper subtle texture. Think vintage Esquire or classic Penguin book covers.',
+    neon: 'Electric neon-glow design with deep black background, vivid magenta/cyan/lime neon light effects, glowing typography with light bloom, synthwave grid perspective, 80s retro-futurism meets modern nightclub vibes. High contrast and dramatic.',
+    botanical: 'Organic nature-inspired design with lush green tones, delicate botanical leaf and floral illustrations as border frames, earthy warm palette, elegant calligraphic accents, natural linen-textured background. Serene, premium eco-luxury aesthetic.',
+    geometric: 'Bold geometric abstract design with sharp angular shapes, vibrant terracotta/amber/teal color blocking, strong diagonal compositions, Bauhaus-inspired layout, architectural precision, modern art gallery aesthetics with confident visual rhythm.',
+    watercolor: 'Ethereal watercolor-washed design with soft flowing gradients of blush pink, indigo, and gold, delicate wet-edge paint effects, romantic calligraphy-style typography, dreamy artistic quality. Think gallery exhibition invitation elegance.'
+  };
+
+  /* === Build Prompt === */
+  function buildPrompt() {
+    const name = document.getElementById('inputName').value.trim();
+    const title = document.getElementById('inputTitle').value.trim();
+    const company = document.getElementById('inputCompany').value.trim();
+    const contact = document.getElementById('inputContact').value.trim();
+    const extra = document.getElementById('inputExtra').value.trim();
+
+    let prompt = 'Design a stunning professional business card in exact 1:1 square format (1024x1024 pixels), HD quality for social media. ';
+    prompt += styleDescriptions[selectedStyle] + ' ';
+    prompt += 'The card must prominently display: ';
+    prompt += 'Name: "' + name + '"';
+    if (title) prompt += ', Title: "' + title + '"';
+    if (company) prompt += ', Company: "' + company + '"';
+    if (contact) prompt += '. Contact: ' + contact;
+    if (extra) prompt += '. Special instructions: ' + extra;
+
+    prompt += '. Make all text perfectly legible and correctly spelled. Professional print-ready quality, magazine-cover level design. Photorealistic rendering with depth, lighting, and subtle shadows. Output must be exactly 1024x1024 pixels, optimized for Instagram, Facebook, LinkedIn, and X social media platforms.';
+
+    return prompt;
+  }
+
+  /* === Prompt Editor === */
+  function openPromptEditor(prompt) {
+    currentBasePrompt = prompt;
+    document.getElementById('promptTextarea').value = prompt;
+    document.getElementById('promptOverlay').classList.add('active');
+  }
+
+  window.closePromptEditor = function() {
+    document.getElementById('promptOverlay').classList.remove('active');
+  }
+
+  window.resetPrompt = function() {
+    document.getElementById('promptTextarea').value = currentBasePrompt;
+  }
+
+  window.sendEditedPrompt = function() {
+    const editedPrompt = document.getElementById('promptTextarea').value.trim();
+    if (!editedPrompt) {
+      showModal('📝', 'Prompt Vacío', 'El prompt no puede estar vacío. Escribe o restaura el prompt original.');
+      return;
+    }
+    closePromptEditor();
+    executeGeneration(editedPrompt);
+  }
+
+  /* === Generate Cards === */
+  /* === Generate Cards === */
+  window.generateCards = function() {
+    if (isGenerating) return;
+
+    const name = document.getElementById('inputName').value.trim();
+    const apiKey = document.getElementById('apiKeyInput').value.trim();
+
+    if (!apiKey) {
+      showModal('🔑', 'API Key Requerida', 'Por favor ingresa tu Google GenAI API Key en la cabecera para continuar.');
+      return;
+    }
+
+    if (!name) {
+      showModal('📝', 'Campo Requerido', 'Por favor ingresa tu nombre o marca para generar la tarjeta.');
+      return;
+    }
+
+    // Ya no se inicializa el cliente aquí
+
+
+    const prompt = buildPrompt();
+    openPromptEditor(prompt);
+  }
+
+  /* === Execute Generation (Netlify Function) === */
+  async function executeGeneration(prompt) {
+    isGenerating = true;
+    document.getElementById('btnGenerate').disabled = true;
+    document.getElementById('resultsContainer').innerHTML = '';
+    document.getElementById('resultsContainer').classList.remove('active');
+    document.getElementById('loadingContainer').classList.add('active');
+    document.getElementById('errorBanner').classList.remove('active');
+    startLoadingAnimation();
+
+    const apiKey = document.getElementById('apiKeyInput').value.trim();
+
+    try {
+      const response = await fetch(API_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt, apiKey })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Error en la petición al servidor');
+      }
+
+      if (data.image && data.image.base64) {
+        const imageUrl = `data:image/png;base64,${data.image.base64}`;
+        renderResult(imageUrl, prompt);
+      } else {
+        throw new Error("No se recibió ninguna imagen válida del servidor.");
+      }
+
+    } catch (err) {
+      console.error(err);
+      showError('Error de Generación: ' + err.message);
+    } finally {
+      finishGeneration();
+    }
+  }
+
+  /* === Render Result === */
+  function renderResult(imageUrl, usedPrompt) {
+    const container = document.getElementById('resultsContainer');
+    container.classList.add('active');
+
+    const card = document.createElement('div');
+    card.className = 'result-card';
+    card.setAttribute('data-prompt', usedPrompt);
+    card.innerHTML =
+      '<div class="result-header">' +
+        '<div class="format-badge"><i class="fas fa-square"></i> HD 1024×1024 — Imagen 3</div>' +
+      '</div>' +
+      '<div class="result-image-wrap">' +
+        '<img src="' + imageUrl + '" alt="Tarjeta HD Generada por Gemini">' +
+      '</div>' +
+      '<div class="result-actions">' +
+        '<a class="btn-action primary" href="' + imageUrl + '" download="tarjeta_gemini_hd.png">' +
+          '<i class="fas fa-download"></i> Descargar PNG' +
+        '</a>' +
+        '<button class="btn-action" onclick="editAndRegenerate(this)">' +
+          '<i class="fas fa-pen-to-square"></i> Editar Prompt' +
+        '</button>' +
+        '<button class="btn-action" onclick="quickRegenerate(this)">' +
+          '<i class="fas fa-redo"></i> Regenerar' +
+        '</button>' +
+      '</div>';
+
+    container.insertBefore(card, container.firstChild);
+  }
+
+  /* === Edit and Regenerate from result === */
+  window.editAndRegenerate = function(btn) {
+    if (isGenerating) return;
+    const card = btn.closest('.result-card');
+    const usedPrompt = card.getAttribute('data-prompt') || currentBasePrompt;
+    currentBasePrompt = usedPrompt;
+    document.getElementById('promptTextarea').value = usedPrompt;
+    document.getElementById('promptOverlay').classList.add('active');
+  }
+
+  /* === Quick Regenerate (same prompt) === */
+  window.quickRegenerate = async function(btn) {
+    if (isGenerating) return;
+    const card = btn.closest('.result-card');
+    const usedPrompt = card.getAttribute('data-prompt') || currentBasePrompt;
+    executeGeneration(usedPrompt);
+  }
+
+  /* === Finish Generation === */
+  function finishGeneration() {
+    isGenerating = false;
+    document.getElementById('btnGenerate').disabled = false;
+    document.getElementById('loadingContainer').classList.remove('active');
+    stopLoadingAnimation();
+
+    const resultsEl = document.getElementById('resultsContainer');
+    if (resultsEl.children.length > 0) {
+      window.scrollTo({ top: resultsEl.offsetTop - 20, behavior: 'smooth' });
+    }
+  }
+</script>
+</body>
+</html>
